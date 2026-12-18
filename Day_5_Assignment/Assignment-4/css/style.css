@@ -1,0 +1,249 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    font-family: Arial, sans-serif;
+    background-color: #f4f7fc;
+    color: #333;
+}
+
+header {
+    background: linear-gradient(135deg, #172554, #1e40af);
+    color: white;
+    text-align: center;
+    padding: 30px 15px;
+}
+
+header h1 {
+    margin: 0;
+    font-size: 30px;
+    letter-spacing: 1px;
+}
+
+
+nav {
+    background-color: #2563eb;
+    padding: 16px 10px;
+    text-align: center;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.15);
+}
+
+nav a {
+    display: inline-block;
+    color: white;
+    text-decoration: none;
+    margin: 5px 12px;
+    font-weight: bold;
+    font-size: 15px;
+    transition: 0.3s;
+}
+
+nav a:hover {
+    color: #facc15;
+    transform: translateY(-2px);
+}
+
+
+.hero {
+    background-image:
+        linear-gradient(
+            rgba(10, 25, 60, 0.65),
+            rgba(10, 25, 60, 0.65)
+        ),
+        url("../sunbeam.jpeg");
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+
+    min-height: 450px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+
+    text-align: center;
+    padding: 60px 20px;
+    color: white;
+}
+
+.hero h2 {
+    font-size: 42px;
+    margin-bottom: 15px;
+    color: white;
+    text-shadow: 2px 2px 5px black;
+}
+
+.hero p {
+    font-size: 20px;
+    line-height: 1.6;
+    color: white;
+}
+
+
+.about-section {
+    padding: 60px 25px;
+    text-align: center;
+    background-color: white;
+    max-width: 1100px;
+    margin: 35px auto;
+    border-radius: 12px;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+}
+
+.about-section h2 {
+    color: #172554;
+    font-size: 28px;
+    margin-bottom: 18px;
+}
+
+.about-section p {
+    font-size: 17px;
+    line-height: 1.8;
+    max-width: 850px;
+    margin: 15px auto 30px;
+    color: #555;
+}
+
+
+.about-section a {
+    display: inline-block;
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    color: white;
+    padding: 13px 28px;
+    text-decoration: none;
+    border-radius: 6px;
+    font-weight: bold;
+    transition: 0.3s;
+}
+
+.about-section a:hover {
+    background: #172554;
+    transform: translateY(-3px);
+    box-shadow: 0 5px 12px rgba(0, 0, 0, 0.2);
+}
+
+
+form {
+    max-width: 600px;
+    margin: 30px auto 0;
+}
+
+form p {
+    margin-bottom: 18px;
+}
+
+form input,
+form textarea {
+    width: 100%;
+    padding: 14px;
+    border: 1px solid #ccc;
+    border-radius: 7px;
+    font-size: 16px;
+    font-family: Arial, sans-serif;
+    outline: none;
+    transition: 0.3s;
+}
+
+form input:focus,
+form textarea:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 6px rgba(37, 99, 235, 0.3);
+}
+
+form textarea {
+    resize: vertical;
+}
+
+form button {
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    color: white;
+    padding: 14px 30px;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: bold;
+    transition: 0.3s;
+}
+
+form button:hover {
+    background: #172554;
+    transform: translateY(-2px);
+}
+
+
+footer {
+    background: linear-gradient(135deg, #172554, #1e40af);
+    color: white;
+    text-align: center;
+    padding: 20px;
+    margin-top: 35px;
+}
+
+footer p {
+    margin: 0;
+    font-size: 14px;
+}
+
+
+@media (max-width: 768px) {
+
+    header h1 {
+        font-size: 23px;
+    }
+
+    nav a {
+        margin: 8px;
+        font-size: 14px;
+    }
+
+    .hero {
+        min-height: 350px;
+    }
+
+    .hero h2 {
+        font-size: 30px;
+    }
+
+    .hero p {
+        font-size: 16px;
+    }
+
+    .about-section {
+        margin: 15px;
+        padding: 35px 15px;
+    }
+
+    .about-section h2 {
+        font-size: 24px;
+    }
+
+    .about-section p {
+        font-size: 15px;
+    }
+}
+
+
+.apply-btn {
+    display: inline-block;
+    margin-top: 20px;
+    padding: 15px 32px;
+    background-color: #facc15;
+    color: #172554;
+    text-decoration: none;
+    font-size: 17px;
+    font-weight: bold;
+    border-radius: 6px;
+    transition: 0.3s;
+}
+
+.apply-btn:hover {
+    background-color: white;
+    color: #172554;
+    transform: translateY(-4px);
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+}
