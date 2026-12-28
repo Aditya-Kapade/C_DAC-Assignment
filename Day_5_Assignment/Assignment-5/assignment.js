@@ -56,12 +56,12 @@ const students = [
     }
 ];
 
-// Q1. Display all student records //
+// Q1. Display all student records 
 
 console.log("All Student Records:");
 console.log(students);
 
-// Q2. Display name, email and course using map() //
+// Q2. Display name, email and course using map() 
 
 console.log("Student Name, Email and Course:");
 
@@ -75,7 +75,7 @@ const studentDetails = students.map((s) => {
 
 console.log(studentDetails);
 
-// Q3. Display MERN Stack students using filter() //
+// Q3. Display MERN Stack students using filter() 
 
 console.log("MERN Stack Students:");
 
