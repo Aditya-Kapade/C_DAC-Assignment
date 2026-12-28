@@ -1,149 +1,397 @@
-CREATE DATABASE Project;
-SHOW DATABASES;
-USE Project;
+CREATE DATABASE IF NOT EXISTS course_management_db;
+
+USE course_management_db;
+
+
+DROP TABLE IF EXISTS teaching_logs;
+DROP TABLE IF EXISTS schedule_staff;
+DROP TABLE IF EXISTS daily_schedules;
+DROP TABLE IF EXISTS weekly_schedules;
+DROP TABLE IF EXISTS schedules;
+DROP TABLE IF EXISTS modules;
+DROP TABLE IF EXISTS courses;
+DROP TABLE IF EXISTS users;
 
 
 CREATE TABLE users (
-    user_id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT AUTO_INCREMENT,
     name VARCHAR(100) NOT NULL,
-    email VARCHAR(100) NOT NULL UNIQUE,
+    email VARCHAR(100) UNIQUE NOT NULL,
     password VARCHAR(255) NOT NULL,
-    phone VARCHAR(15),
-    designation VARCHAR(100),
-    role ENUM('ADMIN', 'STAFF'),
-    status ENUM('ACTIVE', 'INACTIVE')
-);
+    phone VARCHAR(15) NOT NULL,
+    designation VARCHAR(100) NOT NULL,
+
+    role ENUM('Admin', 'Staff') NOT NULL,
+
+    status ENUM('active', 'inactive')
+        NOT NULL DEFAULT 'active',
+
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+
+    CONSTRAINT pk_userId
+        PRIMARY KEY(user_id),
+
+    CONSTRAINT chk_phone
+        CHECK(phone REGEXP '^[6-9][0-9]{9}$')
+) ENGINE=InnoDB;
 
 
 CREATE TABLE courses (
-    course_id INT AUTO_INCREMENT PRIMARY KEY,
+    course_id INT AUTO_INCREMENT,
     course_name VARCHAR(150) NOT NULL,
     description TEXT,
     start_date DATE NOT NULL,
     end_date DATE NOT NULL,
-    total_planned_hours DECIMAL(8,2) NOT NULL,
-    status ENUM('PLANNED', 'ONGOING', 'COMPLETED', 'CANCELLED')
-);
+    total_planned_hours DECIMAL(5,2) NOT NULL,
 
+    status ENUM('upcoming', 'ongoing', 'completed')
+        NOT NULL DEFAULT 'upcoming',
+
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+
+    CONSTRAINT pk_courseId
+        PRIMARY KEY(course_id),
+
+    CONSTRAINT chk_course_dates
+        CHECK(end_date > start_date),
+
+    CONSTRAINT chk_totalPlannedHours
+        CHECK(total_planned_hours > 0)
+) ENGINE=InnoDB;
+
+
+-- ==========================================
+-- 3. MODULES TABLE
+-- ==========================================
 
 CREATE TABLE modules (
-    module_id INT AUTO_INCREMENT PRIMARY KEY,
+    module_id INT AUTO_INCREMENT,
     course_id INT NOT NULL,
     module_name VARCHAR(150) NOT NULL,
     description TEXT,
-    planned_hours DECIMAL(8,2) NOT NULL,
-    status ENUM('PLANNED', 'ONGOING', 'CANCELLED'),
+    planned_hours DECIMAL(5,2) NOT NULL,
 
-    FOREIGN KEY (course_id)
-    REFERENCES courses(course_id)
-);
+    status ENUM('upcoming', 'ongoing', 'completed')
+        NOT NULL DEFAULT 'upcoming',
+
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+
+    CONSTRAINT pk_moduleId
+        PRIMARY KEY(module_id),
+
+    CONSTRAINT uq_module_course
+        UNIQUE(module_id, course_id),
+
+    CONSTRAINT fk_module_course
+        FOREIGN KEY(course_id)
+        REFERENCES courses(course_id)
+        ON DELETE RESTRICT
+        ON UPDATE CASCADE,
+
+    CONSTRAINT chk_plannedHours
+        CHECK(planned_hours > 0)
+) ENGINE=InnoDB;
 
 
-CREATE TABLE schedules (
-    schedule_id INT AUTO_INCREMENT PRIMARY KEY,
+CREATE TABLE weekly_schedules (
+    weekly_schedule_id INT AUTO_INCREMENT,
     course_id INT NOT NULL,
     module_id INT NOT NULL,
-    staff_id INT NOT NULL,
+
+    start_date DATE NOT NULL,
+    end_date DATE NOT NULL,
+
+    working_days JSON NOT NULL,
+    sessions JSON NOT NULL,
+
+    created_by INT NOT NULL,
+
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+
+    CONSTRAINT pk_weeklyScheduleId
+        PRIMARY KEY(weekly_schedule_id),
+
+    CONSTRAINT uq_weekly_course_module
+        UNIQUE(weekly_schedule_id, course_id, module_id),
+
+    CONSTRAINT fk_weekly_course
+        FOREIGN KEY(course_id)
+        REFERENCES courses(course_id)
+        ON DELETE RESTRICT
+        ON UPDATE CASCADE,
+
+    CONSTRAINT fk_weekly_module_course
+        FOREIGN KEY(module_id, course_id)
+        REFERENCES modules(module_id, course_id)
+        ON DELETE RESTRICT
+        ON UPDATE CASCADE,
+
+    CONSTRAINT fk_weekly_createdBy
+        FOREIGN KEY(created_by)
+        REFERENCES users(user_id)
+        ON DELETE RESTRICT
+        ON UPDATE CASCADE,
+
+    CONSTRAINT chk_weekly_dates
+        CHECK(end_date >= start_date),
+
+    CONSTRAINT chk_weekly_duration
+        CHECK(DATEDIFF(end_date, start_date) BETWEEN 0 AND 6),
+
+    CONSTRAINT chk_working_days
+        CHECK(
+            JSON_TYPE(working_days) = 'ARRAY'
+            AND JSON_LENGTH(working_days) BETWEEN 1 AND 7
+        ),
+
+    CONSTRAINT chk_weekly_sessions
+        CHECK(
+            JSON_TYPE(sessions) = 'ARRAY'
+            AND JSON_LENGTH(sessions) > 0
+        )
+) ENGINE=InnoDB;
+
+
+CREATE TABLE daily_schedules (
+    schedule_id INT AUTO_INCREMENT,
+
+    weekly_schedule_id INT DEFAULT NULL,
+
+    course_id INT NOT NULL,
+    module_id INT NOT NULL,
+
     schedule_date DATE NOT NULL,
     start_time TIME NOT NULL,
     end_time TIME NOT NULL,
-    session_type ENUM('THEORY', 'PRACTICAL') NOT NULL,
-    topic VARCHAR(255),
-    status ENUM('SCHEDULED', 'COMPLETED', 'CANCELLED'),
+
+    session_type ENUM('theory', 'lab', 'practical')
+        NOT NULL,
+
+    topic VARCHAR(255) NOT NULL,
+
+    status ENUM(
+        'scheduled',
+        'completed',
+        'missed',
+        'cancelled'
+    ) NOT NULL DEFAULT 'scheduled',
+
     created_by INT NOT NULL,
+
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
-    FOREIGN KEY (course_id)
-    REFERENCES courses(course_id),
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
 
-    FOREIGN KEY (module_id)
-    REFERENCES modules(module_id),
+    CONSTRAINT pk_dailyScheduleId
+        PRIMARY KEY(schedule_id),
 
-    FOREIGN KEY (staff_id)
-    REFERENCES users(user_id),
+    CONSTRAINT fk_daily_weekly
+        FOREIGN KEY(weekly_schedule_id, course_id, module_id)
+        REFERENCES weekly_schedules(
+            weekly_schedule_id, course_id, module_id
+        )
+        ON DELETE CASCADE
+        ON UPDATE RESTRICT,
 
-    FOREIGN KEY (created_by)
-    REFERENCES users(user_id)
-);
+    CONSTRAINT fk_daily_course
+        FOREIGN KEY(course_id)
+        REFERENCES courses(course_id)
+        ON DELETE RESTRICT
+        ON UPDATE CASCADE,
 
-DROP TABLE teaching_logs;
-CREATE TABLE teaching_logs (
-    log_id INT AUTO_INCREMENT PRIMARY KEY,
+    CONSTRAINT fk_daily_module_course
+        FOREIGN KEY(module_id, course_id)
+        REFERENCES modules(module_id, course_id)
+        ON DELETE RESTRICT
+        ON UPDATE CASCADE,
+
+    CONSTRAINT fk_daily_createdBy
+        FOREIGN KEY(created_by)
+        REFERENCES users(user_id)
+        ON DELETE RESTRICT
+        ON UPDATE CASCADE,
+
+    CONSTRAINT chk_daily_time
+        CHECK(start_time < end_time),
+
+    CONSTRAINT chk_daily_clock_time
+        CHECK(
+            start_time >= '00:00:00'
+            AND end_time <= '23:59:59'
+        ),
+
+    INDEX idx_daily_date(schedule_date),
+
+    INDEX idx_daily_course_date(
+        course_id, schedule_date
+    ),
+
+    INDEX idx_daily_date_time(
+        schedule_date, start_time, end_time
+    ),
+
+    INDEX idx_daily_status(status)
+) ENGINE=InnoDB;
+
+
+CREATE TABLE schedule_staff (
     schedule_id INT NOT NULL,
     staff_id INT NOT NULL,
+
+    assigned_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT pk_scheduleStaff
+        PRIMARY KEY(schedule_id, staff_id),
+
+    CONSTRAINT fk_assignment_schedule
+        FOREIGN KEY(schedule_id)
+        REFERENCES daily_schedules(schedule_id)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE,
+
+    CONSTRAINT fk_assignment_staff
+        FOREIGN KEY(staff_id)
+        REFERENCES users(user_id)
+        ON DELETE RESTRICT
+        ON UPDATE CASCADE,
+
+    INDEX idx_assignment_staff(staff_id)
+) ENGINE=InnoDB;
+
+
+CREATE TABLE teaching_logs (
+    log_id INT AUTO_INCREMENT,
+
+    schedule_id INT NOT NULL,
+    staff_id INT NOT NULL,
+
     topics_covered TEXT NOT NULL,
+
     actual_start_time TIME NOT NULL,
     actual_end_time TIME NOT NULL,
+
     hours_completed DECIMAL(5,2) NOT NULL,
+
     remarks TEXT,
-    status ENUM('SUBMITTED', 'APPROVED', 'REJECTED'),
-    reviewed_by INT,
-    rejection_reason TEXT,
-    reviewed_at TIMESTAMP,
-    submitted_at TIMESTAMP,
-    updated_at TIMESTAMP,
 
-    FOREIGN KEY (schedule_id)
-    REFERENCES schedules(schedule_id),
+    status ENUM('pending', 'approved', 'rejected')
+        NOT NULL DEFAULT 'pending',
 
-    FOREIGN KEY (staff_id)
-    REFERENCES users(user_id),
+    reviewed_by INT DEFAULT NULL,
+    rejected_reason TEXT,
+    reviewed_at TIMESTAMP DEFAULT NULL,
 
-    FOREIGN KEY (reviewed_by)
-    REFERENCES users(user_id)
-);
+    submitted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+
+    CONSTRAINT pk_logId
+        PRIMARY KEY(log_id),
+
+    CONSTRAINT uq_schedule_staff_log
+        UNIQUE(schedule_id, staff_id),
+
+    CONSTRAINT fk_log_schedule
+        FOREIGN KEY(schedule_id)
+        REFERENCES daily_schedules(schedule_id)
+        ON DELETE RESTRICT
+        ON UPDATE CASCADE,
+
+    CONSTRAINT fk_log_staff
+        FOREIGN KEY(staff_id)
+        REFERENCES users(user_id)
+        ON DELETE RESTRICT
+        ON UPDATE CASCADE,
+
+    CONSTRAINT fk_log_assignment
+        FOREIGN KEY(schedule_id, staff_id)
+        REFERENCES schedule_staff(schedule_id, staff_id)
+        ON DELETE RESTRICT
+        ON UPDATE CASCADE,
+
+    CONSTRAINT fk_log_reviewedBy
+        FOREIGN KEY(reviewed_by)
+        REFERENCES users(user_id)
+        ON DELETE SET NULL
+        ON UPDATE CASCADE,
+
+    CONSTRAINT chk_log_time
+        CHECK(actual_start_time < actual_end_time),
+
+    CONSTRAINT chk_log_clock_time
+        CHECK(
+            actual_start_time >= '00:00:00'
+            AND actual_end_time <= '23:59:59'
+        ),
+
+    CONSTRAINT chk_hoursCompleted
+        CHECK(hours_completed > 0),
+
+    CONSTRAINT chk_rejection_reason
+        CHECK(
+            status <> 'rejected'
+            OR (
+                rejected_reason IS NOT NULL
+                AND CHAR_LENGTH(TRIM(rejected_reason)) > 0
+            )
+        ),
+
+    INDEX idx_log_staff(staff_id),
+
+    INDEX idx_log_status(status),
+
+    INDEX idx_log_staff_status(staff_id, status)
+) ENGINE=InnoDB;
+
 
 SHOW TABLES;
 
-
-INSERT INTO users
-(name, email, password, phone, designation, role, status)
-VALUES
-('Rahul Patil', 'rahul@gmail.com', 'rahul123', '9876543210', 'Administrator', 'ADMIN', 'ACTIVE'),
-('Amit Sharma', 'amit@gmail.com', 'amit123', '9876543211', 'Java Trainer', 'STAFF', 'ACTIVE'),
-('Priya Desai', 'priya@gmail.com', 'priya123', '9876543212', 'Web Developer', 'STAFF', 'ACTIVE'),
-('Sneha Kulkarni', 'sneha@gmail.com', 'sneha123', '9876543213', 'Python Trainer', 'STAFF', 'ACTIVE'),
-('Rohit More', 'rohit@gmail.com', 'rohit123', '9876543214', 'Database Trainer', 'STAFF', 'INACTIVE');
+DESC users;
+DESC courses;
+DESC modules;
+DESC weekly_schedules;
+DESC daily_schedules;
+DESC schedule_staff;
+DESC teaching_logs;
 
 
-INSERT INTO courses
-(course_name, description, start_date, end_date, total_planned_hours, status)
-VALUES
-('Java Full Stack', 'Complete Java Full Stack Development', '2026-12-01', '2027-03-31', 300.00, 'ONGOING'),
-('MERN Stack', 'Full Stack Web Development using MERN', '2026-12-15', '2027-04-15', 350.00, 'ONGOING'),
-('Python Programming', 'Core and Advanced Python Programming', '2027-01-01', '2027-02-28', 150.00, 'PLANNED');
+SELECT
+    TABLE_NAME,
+    CONSTRAINT_NAME,
+    REFERENCED_TABLE_NAME,
+    DELETE_RULE,
+    UPDATE_RULE
+FROM information_schema.REFERENTIAL_CONSTRAINTS
+WHERE CONSTRAINT_SCHEMA = 'course_management_db';
 
 
-INSERT INTO modules
-(course_id, module_name, description, planned_hours, status)
-VALUES
-(1, 'Core Java', 'Java basics and OOP concepts', 80.00, 'ONGOING'),
-(1, 'Advanced Java', 'JDBC, Servlet and JSP', 100.00, 'PLANNED'),
-(2, 'HTML and CSS', 'Frontend development basics', 60.00, 'ONGOING'),
-(2, 'JavaScript', 'JavaScript fundamentals', 80.00, 'PLANNED'),
-(2, 'React JS', 'Frontend development using React', 100.00, 'PLANNED'),
-(3, 'Python Basics', 'Introduction to Python programming', 50.00, 'PLANNED');
+SELECT
+    tc.TABLE_NAME,
+    tc.CONSTRAINT_NAME,
+    cc.CHECK_CLAUSE
+FROM information_schema.TABLE_CONSTRAINTS tc
+JOIN information_schema.CHECK_CONSTRAINTS cc
+    ON tc.CONSTRAINT_SCHEMA = cc.CONSTRAINT_SCHEMA
+    AND tc.CONSTRAINT_NAME = cc.CONSTRAINT_NAME
+WHERE tc.CONSTRAINT_SCHEMA = 'course_management_db'
+    AND tc.CONSTRAINT_TYPE = 'CHECK';
 
 
-INSERT INTO schedules
-(course_id, module_id, staff_id, schedule_date, start_time, end_time, session_type, topic, status, created_by)
-VALUES
-(1, 1, 2, '2026-12-22', '09:00:00', '11:00:00', 'THEORY', 'Introduction to Java', 'COMPLETED', 1),
-(1, 1, 2, '2026-12-23', '11:00:00', '13:00:00', 'PRACTICAL', 'Java Variables and Data Types', 'SCHEDULED', 1),
-(2, 3, 3, '2026-12-22', '09:00:00', '11:00:00', 'THEORY', 'HTML Fundamentals', 'COMPLETED', 1),
-(2, 4, 3, '2026-12-24', '11:00:00', '13:00:00', 'PRACTICAL', 'JavaScript Functions', 'SCHEDULED', 1),
-(3, 6, 4, '2027-01-02', '10:00:00', '12:00:00', 'THEORY', 'Python Introduction', 'SCHEDULED', 1);
-
-
-INSERT INTO teaching_logs
-(schedule_id, staff_id, topics_covered, actual_start_time, actual_end_time, hours_completed, remarks, status, reviewed_by, rejection_reason, reviewed_at, submitted_at, updated_at)
-VALUES
-(1, 2, 'Java Introduction, Variables and Data Types', '09:00:00', '11:00:00', 2.00, 'Session completed successfully', 'APPROVED', 1, NULL, '2026-12-22 12:00:00', '2026-12-22 11:15:00', '2026-12-22 12:00:00'),
-(3, 3, 'HTML Tags, Forms and Tables', '09:00:00', '11:00:00', 2.00, 'HTML practical completed', 'SUBMITTED', NULL, NULL, NULL, '2026-12-22 11:15:00', NULL),
-(1, 2, 'Introduction to Java and OOP', '09:00:00', '11:00:00', 2.00, 'Topics need further explanation', 'REJECTED', 1, 'Incomplete topics covered', '2026-12-23 12:00:00', '2026-12-23 11:15:00', '2026-12-23 12:00:00');
-
-SELECT * FROM users;
-SELECT * FROM courses;
-SELECT * FROM modules;
-SELECT * FROM schedules;
-SELECT * FROM teaching_logs;
+SELECT COUNT(*) AS total_tables
+FROM information_schema.TABLES
+WHERE TABLE_SCHEMA = 'course_management_db'
+    AND TABLE_TYPE = 'BASE TABLE';
